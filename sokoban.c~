@@ -112,12 +112,12 @@ int main() {
     int ch = 0;
     while (ch != 'q') {
         ch = getch();
-        mvprintw(10, 4, "Hello world %c", ch);
+/*        mvprintw(10, 4, "Hello world %c", ch);
         mvhline(11, 5, 0, 20);
         chtype ch[9] = {ACS_ULCORNER, ACS_HLINE, ACS_URCORNER, ACS_VLINE, ACS_PLUS, ACS_VLINE, ACS_LLCORNER, ACS_HLINE, ACS_LRCORNER};
         cell(1, 1, ch);
         printw("%x", ACS_ULCORNER);
-        
+*/        
         draw_level(&level);
     }
 

@@ -6,18 +6,18 @@ void cell(int row, int col, chtype sides[9]) {
     int x = w * col;
     int y = h * row;
     mvaddch(y, x, sides[0]);
-    mvhline(y, x + 1, sides[1], w - 2);
-    mvaddch(y, x + w - 1, sides[2]);
-    for (int i = 1; i < h - 1; ++i) {
+    mvhline(y, x + 1, sides[1], w - 1);
+    mvaddch(y, x + w, sides[2]);
+    for (int i = 1; i < h; ++i) {
         y = h * row + i;
         mvaddch(y, x, sides[3]);
-        mvhline(y, x + 1, sides[4], w - 2);
-        mvaddch(y, x + w - 1, sides[5]);        
+        mvhline(y, x + 1, sides[4], w - 1);
+        mvaddch(y, x + w, sides[5]);        
     }
-    y = h * row + h - 1;
+    y = h * row + h;
     mvaddch(y, x, sides[6]);
-    mvhline(y, x + 1, sides[7], w - 2);
-    mvaddch(y, x + w - 1, sides[8]);
+    mvhline(y, x + 1, sides[7], w - 1);
+    mvaddch(y, x + w, sides[8]);
 }
 
 #define MAXW 100
