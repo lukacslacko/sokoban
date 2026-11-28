@@ -13,7 +13,7 @@ int main() {
     int ch = 0;
     while (ch != 'q') {
         ch = getch();
-        printw("Hello world. %c\n", ch);
+        mvprintw(10, 4, "Hello world %c", ch);
     }
     endwin();
     return 0; 

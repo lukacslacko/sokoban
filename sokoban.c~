@@ -10,8 +10,11 @@ int main() {
     keypad(stdscr, TRUE);
     raw();
     
-    int ch = getch();
-    printw("Hello world. %c\n", ch);
+    int ch = 0;
+    while (ch != 'q') {
+        ch = getch();
+        wprintw(10, 4, "Hello world %c", ch);
+    }
     endwin();
     return 0; 
 }
