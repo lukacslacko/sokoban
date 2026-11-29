@@ -126,15 +126,38 @@ void draw_level(const struct Level* level) {
     }
 }
 
-void move_player(int dcol, int drow, struct Level* level) {
+bool push_box(int col, int row, int dcol, int drow, struct Level* level) {
+    int newcol = col + dcol;
+    int newrow = row + drow;
+    if (!inside(newcol, newrow, level)) return FALSE;
+    if (!level->rooms[newcol][newrow].exists) return FALSE;
+    if (level->rooms[newcol][newrow].chest) {
+        if (!push_box(newcol, newrow, dcol, drow, level)) return FALSE;
+    }
+    level->rooms[col][row].chest = FALSE;
+    level->rooms[newcol][newrow].chest = TRUE;
+    return TRUE;
+}
+
+bool move_player(int dcol, int drow, struct Level* level) {
     for (int row = 0; row < level->h; ++row) {
         for (int col = 0; col < level->w; ++col) {
             if (!level->rooms[col][row].player) continue;
             int newcol = col + dcol;
             int newrow = row + drow;
-            if (!inside(newcol, newrow, level)) continue;
+            if (!inside(newcol, newrow, level)) return FALSE;
+            if (!level->rooms[newcol][newrow].exists) return FALSE;
+            if (level->rooms[newcol][newrow].chest) {
+                if (!push_box(newcol, newrow, dcol, drow, level)) {
+                    return FALSE;
+                }
+            }
+            level->rooms[newcol][newrow].player = TRUE;
+            level->rooms[col][row].player = FALSE;
+            return TRUE;
         }
     }
+    return FALSE;
 }
 
 int main() {
@@ -150,6 +173,9 @@ int main() {
     raw();		// Get keypresses immediately.
     curs_set(0);	// Hide cursor.
     nodelay(stdscr, TRUE);	// Don't wait for keypresses.
+    
+    start_color();	// Use colors.
+    init_pair(1, COLOR_RED, COLOR_GREEN);	// Target colors.
     
     struct Level level;
     level.w = 6;
@@ -176,7 +202,10 @@ int main() {
     while (ch != 'q') {
         ch = getch();
         draw_level(&level);
-        if (ch == KEY_UP) return 42;
+        if (ch == KEY_UP || ch == 'w') move_player(0, -1, &level);
+        if (ch == KEY_DOWN || ch == 's') move_player(0, 1, &level);
+        if (ch == KEY_LEFT || ch =='a') move_player(-1, 0, &level);
+        if (ch == KEY_RIGHT || ch =='d') move_player(1, 0, &level);
     }
 
     endwin();

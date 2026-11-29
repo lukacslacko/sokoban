@@ -126,19 +126,38 @@ void draw_level(const struct Level* level) {
     }
 }
 
-void move_player(int dcol, int drow, struct Level* level) {
+bool push_box(int col, int row, int dcol, int drow, struct Level* level) {
+    int newcol = col + dcol;
+    int newrow = row + drow;
+    if (!inside(newcol, newrow, level)) return FALSE;
+    if (!level->rooms[newcol][newrow].exists) return FALSE;
+    if (level->rooms[newcol][newrow].chest) {
+        if (!push_box(newcol, newrow, dcol, drow, level)) return FALSE;
+    }
+    level->rooms[col][row].chest = FALSE;
+    level->rooms[newcol][newrow].chest = TRUE;
+    return TRUE;
+}
+
+bool move_player(int dcol, int drow, struct Level* level) {
     for (int row = 0; row < level->h; ++row) {
         for (int col = 0; col < level->w; ++col) {
             if (!level->rooms[col][row].player) continue;
             int newcol = col + dcol;
             int newrow = row + drow;
-            if (!inside(newcol, newrow, level)) continue;
-            if (!level->rooms[newcol][newrow].exists) continue;
+            if (!inside(newcol, newrow, level)) return FALSE;
+            if (!level->rooms[newcol][newrow].exists) return FALSE;
+            if (level->rooms[newcol][newrow].chest) {
+                if (!push_box(newcol, newrow, dcol, drow, level)) {
+                    return FALSE;
+                }
+            }
             level->rooms[newcol][newrow].player = TRUE;
             level->rooms[col][row].player = FALSE;
-            return;
+            return TRUE;
         }
     }
+    return FALSE;
 }
 
 int main() {
