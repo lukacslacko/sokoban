@@ -75,6 +75,17 @@ struct Level {
     int h;
 };
 
+bool level_done(const struct Level* level) {
+    for (int col = 0; col < level->w; ++col) {
+        for (int row = 0; row < level->h; ++row) {
+            if (level->rooms[col][row].target && !level->rooms[col][row].chest) {
+                return FALSE;
+            }
+        }
+    }
+    return TRUE;
+}
+
 const char* corner_char(bool tl, bool tr, bool bl, bool br) {
     int idx = ((int)tl) + (((int)tr) << 1) + (((int)bl) << 2) + (((int)br) << 3);
     const char* chars[16] = {
@@ -103,6 +114,10 @@ const char* wall(bool one, bool other, bool vertical) {
 
 bool inside(int col, int row, const struct Level* level) {
     return col >= 0 && row >= 0 && col < level->w && row < level->h;
+}
+
+void status(const struct Level* level, int row, const char* msg) {
+    mvprintw(CELLH * level->h + 1 + row, 1, msg);
 }
 
 void draw_level(const struct Level* level) {
@@ -135,7 +150,10 @@ void draw_level(const struct Level* level) {
             cell(row, col, chars, &level->rooms[col][row]);
         }
     }
-    mvprintw(CELLH * level->h + 2, 1, "Q: quit   R: start");
+    status(level, 0, "Q: quit   R: start");
+    if (level_done(level)) {
+        status(level, 1, "You won!");            
+    }
 }
 
 bool push_box(int col, int row, int dcol, int drow, struct Level* level) {
@@ -230,6 +248,7 @@ int main() {
             if (ch == KEY_RIGHT || ch =='d') move_player(1, 0, &level);
             if (ch == 'q') break;
             if (ch == 'r') reset_level(&level);
+            clear();
             draw_level(&level);
             redrawwin(stdscr);
         }
