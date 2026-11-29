@@ -280,8 +280,8 @@ bool generate_level(int w, int h, int num_chests, int steps, struct Level* level
     }
     
     // Now drag chests away from their targets.
-    for (int infinite_loop = 0; TRUE || infinite_loop < 1000000; ++infinite_loop) {
-        printf("looping... %d  chest_steps[0] %d\n", infinite_loop, chest_steps[0]);
+    for (int infinite_loop = 0; infinite_loop < 1000*1000*100; ++infinite_loop) {
+        // printf("looping... %d  chest_steps[0] %d\n", infinite_loop, chest_steps[0]);
         // We are good if no chest is on a target and all chests moved enough.
         bool done = TRUE;
         for (int i = 0; i < num_chests; ++i) {
@@ -301,6 +301,11 @@ bool generate_level(int w, int h, int num_chests, int steps, struct Level* level
         // Need to pull into an empty cell.
         if (level->rooms[newcol][newrow].chest) continue;
         
+        // We prefer to move to an already existing place.
+        if (!level->rooms[newcol][newrow].exists) {
+            if (random() % 5) continue;
+        }
+        
         // OK, we can come here.
         // Let's count how many chests we might be pulling.
         int num_pullable_chests = 0;
@@ -317,14 +322,12 @@ bool generate_level(int w, int h, int num_chests, int steps, struct Level* level
         // Let's now decide how many chests to pull with us. Bias towards many.
         int num_chests_pulled = 0;
         for (int i = 0; i < num_pullable_chests; ++i) {
-            if (random() % 3) {
+            if (random() % 5) {
                 ++num_chests_pulled;
             } else {
                 break;
             }
         }
-        
-        printf("Pulling %d chests out of %d\n", num_chests_pulled, num_pullable_chests);
         
         // Let's pull the chests.
         for (int i = 1; i <= num_chests_pulled; ++i) {
@@ -354,9 +357,13 @@ bool generate_level(int w, int h, int num_chests, int steps, struct Level* level
 }
 
 int main() {
-    srandom(time(NULL));
+    int seed = time(NULL);
+    if (seed < 0) seed = -seed;
+    seed = seed % 1000000;
+    printf("seed %d\n", seed);
+    srandom(seed);
     struct Level level;
-    if (!generate_level(5, 5, 2, 2, &level)) return 42;
+    if (!generate_level(6, 6, 3, 2, &level)) return 42;
 
     setlocale(LC_ALL, "");	// Draw unicode.
 
