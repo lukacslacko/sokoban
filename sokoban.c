@@ -208,13 +208,17 @@ int main() {
     level.rooms[4][3].exists = TRUE;
     
     int ch = 0;
-    while (ch != 'q') {
+    while (TRUE) {
+        if (ch != -1) {
+            if (ch == KEY_UP || ch == 'w') move_player(0, -1, &level);
+            if (ch == KEY_DOWN || ch == 's') move_player(0, 1, &level);
+            if (ch == KEY_LEFT || ch =='a') move_player(-1, 0, &level);
+            if (ch == KEY_RIGHT || ch =='d') move_player(1, 0, &level);
+            if (ch == 'q') break;
+            draw_level(&level);
+            redrawwin(stdscr);
+        }
         ch = getch();
-        draw_level(&level);
-        if (ch == KEY_UP || ch == 'w') move_player(0, -1, &level);
-        if (ch == KEY_DOWN || ch == 's') move_player(0, 1, &level);
-        if (ch == KEY_LEFT || ch =='a') move_player(-1, 0, &level);
-        if (ch == KEY_RIGHT || ch =='d') move_player(1, 0, &level);
     }
 
     endwin();
