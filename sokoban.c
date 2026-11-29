@@ -1,6 +1,5 @@
 #include <curses.h>
 #include <locale.h>
-#include <stdio.h>
 
 void mvhlinestr(int y, int x, const char* str, int n) {
     for (int i = 0; i < n; ++i) {
@@ -91,6 +90,10 @@ const char* wall(bool one, bool other, bool vertical) {
     }
 }
 
+bool inside(int col, int row, const struct Level* level) {
+    return col >= 0 && row >= 0 && col < level->w && row < level->h;
+}
+
 void draw_level(const struct Level* level) {
     for (int row = 0; row < level->h; ++row) {
         for (int col = 0; col < level->w; ++col) {
@@ -100,7 +103,7 @@ void draw_level(const struct Level* level) {
                 for (int dcol = -1; dcol <= 1; ++dcol) {
                     int c = col + dcol;
                     int r = row + drow;
-                    if (c < 0 || c >= level->w || r < 0 || r >= level->h) {
+                    if (!inside(c, r, level)) {
                         exist[idx++] = FALSE;
                     } else {
                         exist[idx++] = level->rooms[col + dcol][row + drow].exists;
@@ -119,6 +122,21 @@ void draw_level(const struct Level* level) {
                 corner(exist, 4)
             };
             cell(row, col, chars, &level->rooms[col][row]);
+        }
+    }
+}
+
+void move_player(int dcol, int drow, struct Level* level) {
+    for (int row = 0; row < level->h; ++row) {
+        for (int col = 0; col < level->w; ++col) {
+            if (!level->rooms[col][row].player) continue;
+            int newcol = col + dcol;
+            int newrow = row + drow;
+            if (!inside(newcol, newrow, level)) continue;
+            if (!level->rooms[newcol][newrow].exists) continue;
+            level->rooms[newcol][newrow].player = TRUE;
+            level->rooms[col][row].player = FALSE;
+            return;
         }
     }
 }
@@ -162,6 +180,10 @@ int main() {
     while (ch != 'q') {
         ch = getch();
         draw_level(&level);
+        if (ch == KEY_UP || ch == 'w') move_player(0, -1, &level);
+        if (ch == KEY_DOWN || ch == 's') move_player(0, 1, &level);
+        if (ch == KEY_LEFT || ch =='a') move_player(-1, 0, &level);
+        if (ch == KEY_RIGHT || ch =='d') move_player(1, 0, &level);
     }
 
     endwin();
