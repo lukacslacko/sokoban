@@ -41,7 +41,6 @@ struct Room {
 };
 
 struct Level {
-    // First and last entries must not be used.
     struct Room rooms[MAXW][MAXH];
     int w;
     int h;
@@ -63,7 +62,7 @@ const char* corner(bool exist[9], int idx) {
 
 const char* wall(bool one, bool other, bool vertical) {
     if (one == other) {
-        return ' ';
+        return " ";
     } else {
         if (!vertical) {
             return "┃";
@@ -74,13 +73,19 @@ const char* wall(bool one, bool other, bool vertical) {
 }
 
 void draw_level(const struct Level* level) {
-    for (int row = 1; row < level->h - 1; ++row) {
-        for (int col = 1; col < level->w - 1; ++col) {
+    for (int row = 0; row < level->h; ++row) {
+        for (int col = 0; col < level->w; ++col) {
             bool exist[9];
             int idx = 0;
             for (int drow = -1; drow <= 1; ++drow) {
                 for (int dcol = -1; dcol <= 1; ++dcol) {
-                    exist[idx++] = level->rooms[col + dcol][row + drow].exists;
+                    int c = col + dcol;
+                    int r = row + drow;
+                    if (c < 0 || c >= level->w || r < 0 || r >= level->h) {
+                        exist[idx++] = FALSE;
+                    } else {
+                        exist[idx++] = level->rooms[col + dcol][row + drow].exists;
+                    }
                 }
             }
             const char* chars[9] = {
@@ -88,7 +93,7 @@ void draw_level(const struct Level* level) {
                 wall(exist[1], exist[4], TRUE),
                 corner(exist, 1),
                 wall(exist[3], exist[4], FALSE),
-                ' ',
+                " ",
                 wall(exist[4], exist[5], FALSE),
                 corner(exist, 4),
                 wall(exist[4], exist[7], TRUE),
@@ -113,8 +118,8 @@ int main() {
     curs_set(0);	// Hide cursor.
     
     struct Level level;
-    level.w = 5;
-    level.h = 5;
+    level.w = 6;
+    level.h = 6;
     for (int col = 0; col < level.w; ++col) {
         for (int row = 0; row < level.h; ++row) {
             level.rooms[col][row].exists = FALSE;
@@ -124,6 +129,7 @@ int main() {
     level.rooms[1][2].exists = TRUE;
     level.rooms[2][2].exists = TRUE;
     level.rooms[3][2].exists = TRUE;
+    level.rooms[4][3].exists = TRUE;
     
     int ch = 0;
     while (ch != 'q') {
