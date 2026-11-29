@@ -29,8 +29,8 @@ void make_no_room(struct Room* room) {
 }
 
 void cell(int row, int col, const char* sides[9], const struct Room* room) {
-    int w = 5;
-    int h = 4;
+    int w = 3;
+    int h = 2;
     int x = w * col;
     int y = h * row;
     mvaddstr(y, x, sides[0]);
@@ -48,11 +48,11 @@ void cell(int row, int col, const char* sides[9], const struct Room* room) {
     mvaddstr(y, x + w, sides[8]);
     x = w * col;
     y = h * row;
-    if (room->target) {
-        mvaddstr(y + 1, x + 1, "╔");
-        mvaddstr(y + 1, x + w - 1, "╗");
-        mvaddstr(y + h - 1, x + 1, "╚");
-        mvaddstr(y + h - 1, x + w - 1, "╝");
+    if (room->player) {
+        mvaddstr(y + h/2, x + w/2, "😀");
+    }
+    if (room->chest) {
+        mvaddstr(y + h/2, x + w/2, "📦");
     }
 }
 
@@ -112,7 +112,7 @@ void draw_level(const struct Level* level) {
                 wall(exist[1], exist[4], TRUE),
                 corner(exist, 1),
                 wall(exist[3], exist[4], FALSE),
-                " ",
+                level->rooms[col][row].target ? "▒" : " ",
                 wall(exist[4], exist[5], FALSE),
                 corner(exist, 4),
                 wall(exist[4], exist[7], TRUE),
@@ -135,6 +135,7 @@ int main() {
 
     raw();		// Get keypresses immediately.
     curs_set(0);	// Hide cursor.
+    nodelay(stdscr, TRUE);	// Don't wait for keypresses.
     
     struct Level level;
     level.w = 6;
@@ -145,10 +146,16 @@ int main() {
         }
     }
     level.rooms[1][1].exists = TRUE;
+    level.rooms[1][1].player = TRUE;
+    
     level.rooms[1][2].exists = TRUE;
+
     level.rooms[2][2].exists = TRUE;
+    level.rooms[2][2].chest = TRUE;
+
     level.rooms[3][2].exists = TRUE;
     level.rooms[3][2].target = TRUE;
+
     level.rooms[4][3].exists = TRUE;
     
     int ch = 0;
