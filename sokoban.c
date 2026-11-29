@@ -27,6 +27,8 @@ void make_no_room(struct Room* room) {
     room->player = FALSE;
 }
 
+#define TARGET_COLOR 1
+
 void cell(int row, int col, const char* sides[9], const struct Room* room) {
     int w = 3;
     int h = 2;
@@ -38,7 +40,9 @@ void cell(int row, int col, const char* sides[9], const struct Room* room) {
     for (int i = 1; i < h; ++i) {
         y = h * row + i;
         mvaddstr(y, x, sides[3]);
+        if (room->target) attron(COLOR_PAIR(TARGET_COLOR));
         mvhlinestr(y, x + 1, sides[4], w - 1);
+        if (room->target) attroff(COLOR_PAIR(TARGET_COLOR));
         mvaddstr(y, x + w, sides[5]);        
     }
     y = h * row + h;
@@ -48,10 +52,14 @@ void cell(int row, int col, const char* sides[9], const struct Room* room) {
     x = w * col;
     y = h * row;
     if (room->player) {
+        if (room->target) attron(COLOR_PAIR(TARGET_COLOR));
         mvaddstr(y + h/2, x + w/2, "😀");
+        if (room->target) attroff(COLOR_PAIR(TARGET_COLOR));
     }
     if (room->chest) {
+        if (room->target) attron(COLOR_PAIR(TARGET_COLOR));
         mvaddstr(y + h/2, x + w/2, "📦");
+        if (room->target) attroff(COLOR_PAIR(TARGET_COLOR));
     }
 }
 
@@ -173,6 +181,10 @@ int main() {
     raw();		// Get keypresses immediately.
     curs_set(0);	// Hide cursor.
     nodelay(stdscr, TRUE);	// Don't wait for keypresses.
+    
+    start_color();	// Use colors.
+    use_default_colors();
+    init_pair(TARGET_COLOR, -1, COLOR_GREEN);
     
     struct Level level;
     level.w = 6;
