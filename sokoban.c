@@ -29,9 +29,12 @@ void make_no_room(struct Room* room) {
 
 #define TARGET_COLOR 1
 
+#define CELLW 3
+#define CELLH 2
+
 void cell(int row, int col, const char* sides[9], const struct Room* room) {
-    int w = 3;
-    int h = 2;
+    const int w = CELLW;
+    const int h = CELLH;
     int x = w * col;
     int y = h * row;
     mvaddstr(y, x, sides[0]);
@@ -132,6 +135,7 @@ void draw_level(const struct Level* level) {
             cell(row, col, chars, &level->rooms[col][row]);
         }
     }
+    mvprintw(CELLH * level->h + 2, 1, "Q: quit   R: start");
 }
 
 bool push_box(int col, int row, int dcol, int drow, struct Level* level) {
@@ -168,6 +172,33 @@ bool move_player(int dcol, int drow, struct Level* level) {
     return FALSE;
 }
 
+void empty_level(int w, int h, struct Level* level) {
+    level->w = w;
+    level->h = h;
+    for (int col = 0; col < level->w; ++col) {
+        for (int row = 0; row < level->h; ++row) {
+            make_no_room(&level->rooms[col][row]);
+        }
+    }
+}
+
+void reset_level(struct Level* level) {
+    empty_level(6, 6, level);
+    
+    level->rooms[1][1].exists = TRUE;
+    level->rooms[1][1].player = TRUE;
+    
+    level->rooms[1][2].exists = TRUE;
+
+    level->rooms[2][2].exists = TRUE;
+    level->rooms[2][2].chest = TRUE;
+
+    level->rooms[3][2].exists = TRUE;
+    level->rooms[3][2].target = TRUE;
+
+    level->rooms[4][3].exists = TRUE;
+}
+
 int main() {
     setlocale(LC_ALL, "");	// Draw unicode.
 
@@ -187,34 +218,18 @@ int main() {
     init_pair(TARGET_COLOR, -1, COLOR_GREEN);
     
     struct Level level;
-    level.w = 6;
-    level.h = 6;
-    for (int col = 0; col < level.w; ++col) {
-        for (int row = 0; row < level.h; ++row) {
-            make_no_room(&level.rooms[col][row]);
-        }
-    }
-    level.rooms[1][1].exists = TRUE;
-    level.rooms[1][1].player = TRUE;
-    
-    level.rooms[1][2].exists = TRUE;
-
-    level.rooms[2][2].exists = TRUE;
-    level.rooms[2][2].chest = TRUE;
-
-    level.rooms[3][2].exists = TRUE;
-    level.rooms[3][2].target = TRUE;
-
-    level.rooms[4][3].exists = TRUE;
+    reset_level(&level);
     
     int ch = 0;
     while (TRUE) {
         if (ch != -1) {
+            if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
             if (ch == KEY_UP || ch == 'w') move_player(0, -1, &level);
             if (ch == KEY_DOWN || ch == 's') move_player(0, 1, &level);
             if (ch == KEY_LEFT || ch =='a') move_player(-1, 0, &level);
             if (ch == KEY_RIGHT || ch =='d') move_player(1, 0, &level);
             if (ch == 'q') break;
+            if (ch == 'r') reset_level(&level);
             draw_level(&level);
             redrawwin(stdscr);
         }
