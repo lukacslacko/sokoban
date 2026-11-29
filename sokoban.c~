@@ -52,10 +52,14 @@ void cell(int row, int col, const char* sides[9], const struct Room* room) {
     x = w * col;
     y = h * row;
     if (room->player) {
+        if (room->target) attron(COLOR_PAIR(TARGET_COLOR));
         mvaddstr(y + h/2, x + w/2, "😀");
+        if (room->target) attroff(COLOR_PAIR(TARGET_COLOR));
     }
     if (room->chest) {
+        if (room->target) attron(COLOR_PAIR(TARGET_COLOR));
         mvaddstr(y + h/2, x + w/2, "📦");
+        if (room->target) attroff(COLOR_PAIR(TARGET_COLOR));
     }
 }
 

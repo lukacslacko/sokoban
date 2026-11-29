@@ -123,7 +123,7 @@ void draw_level(const struct Level* level) {
                 wall(exist[1], exist[4], TRUE),
                 corner(exist, 1),
                 wall(exist[3], exist[4], FALSE),
-                level->rooms[col][row].target ? "▒" : " ",
+                " ",
                 wall(exist[4], exist[5], FALSE),
                 corner(exist, 3),
                 wall(exist[4], exist[7], TRUE),
