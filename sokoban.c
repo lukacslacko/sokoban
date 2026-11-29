@@ -1,5 +1,8 @@
 #include <curses.h>
 #include <locale.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <time.h>
 
 void mvhlinestr(int y, int x, const char* str, int n) {
     for (int i = 0; i < n; ++i) {
@@ -91,7 +94,7 @@ const char* corner_char(bool tl, bool tr, bool bl, bool br) {
     const char* chars[16] = {
         "·", "┛", "┗", "━",
         "┓", "┃", "╋", "┏",
-        "┏", "╋", "┃", "┗",
+        "┏", "╋", "┃", "┓",
         "━", "┗", "┛", " "};
     return chars[idx];
 }
@@ -217,7 +220,146 @@ void reset_level(struct Level* level) {
     level->rooms[4][3].exists = TRUE;
 }
 
+bool generate_level(int w, int h, int num_chests, int steps, struct Level* level) {
+    /*
+    Place chests randomly, place player randomly beside one chest, pull chests randomly,
+    keep track which cells are visited along the way.
+    */
+    empty_level(w, h, level);
+    
+    int chest_row[num_chests];
+    int chest_col[num_chests];
+    int chest_steps[num_chests];
+    int player_row, player_col;
+    
+    printf("A\n");
+    
+    // Place chests at their targets.
+    for (int i = 0; i < num_chests; ++i) {
+        while (TRUE) {
+            int row = random() % h;
+            int col = random() % w;
+            if (level->rooms[col][row].chest) continue;
+            level->rooms[col][row].target = TRUE;
+            level->rooms[col][row].chest = TRUE;
+            level->rooms[col][row].exists = TRUE;
+            chest_row[i] = row;
+            chest_col[i] = col;
+            chest_steps[i] = 0;
+            break;
+        }
+    }
+    
+    printf("B\n");
+    
+    // Place the player at their winning position.
+    while (TRUE) {
+        int row = random() % h;
+        int col = random() % w;
+        if (level->rooms[col][row].chest) continue;
+        int drow[4] = {0, 0, 1, -1};
+        int dcol[4] = {1, -1, 0, 0};
+        bool has_chest_neighbor = FALSE;
+        bool has_empty_neighbor = FALSE;
+        for (int i = 0; i < 4; ++i) {
+            int nrow = row + drow[i];
+            int ncol = col + dcol[i];
+            if (!inside(ncol, nrow, level)) continue;
+            if (level->rooms[ncol][nrow].chest) {
+                has_chest_neighbor = TRUE;
+            } else {
+                has_empty_neighbor = TRUE;
+            }
+        }
+        if (!has_chest_neighbor || !has_empty_neighbor) continue;
+        level->rooms[col][row].exists = TRUE;
+        level->rooms[col][row].player = TRUE;
+        player_row = row;
+        player_col = col;
+        break;
+    }
+    
+    // Now drag chests away from their targets.
+    for (int infinite_loop = 0; infinite_loop < 1000000; ++infinite_loop) {
+        printf("looping... %d  chest_steps[0] %d\n", infinite_loop, chest_steps[0]);
+        // We are good if no chest is on a target and all chests moved enough.
+        bool done = TRUE;
+        for (int i = 0; i < num_chests; ++i) {
+            if (level->rooms[chest_col[i]][chest_row[i]].target) done = FALSE;
+            if (chest_steps[i] < steps) done = FALSE;
+        }
+        if (done) return TRUE;
+        
+        // Move randomly. If can pull chests, pull some randomly.
+        int drow[4] = {0, 0, -1, 1};
+        int dcol[4] = {-1, 1, 0, 0};
+        int idx = random() % 4;
+        int newrow = player_row + drow[idx];
+        int newcol = player_col + dcol[idx];
+        if (!inside(newcol, newrow, level)) continue;
+        
+        // Need to pull into an empty cell.
+        if (level->rooms[newcol][newrow].chest) continue;
+        
+        // OK, we can come here.
+        // Let's count how many chests we might be pulling.
+        int num_pullable_chests = 0;
+        int maybe_chest_col = player_col - dcol[idx];
+        int maybe_chest_row = player_row - drow[idx];
+        while (TRUE) {
+            if (!inside(maybe_chest_col, maybe_chest_row, level)) break;
+            if (!level->rooms[maybe_chest_col][maybe_chest_row].chest) break;
+            ++num_pullable_chests;
+            maybe_chest_col -= dcol[idx];
+            maybe_chest_row -= drow[idx];
+        }
+        
+        // Let's now decide how many chests to pull with us. Bias towards many.
+        int num_chests_pulled = 0;
+        for (int i = 0; i < num_pullable_chests; ++i) {
+            if (random() % 3) {
+                ++num_chests_pulled;
+            } else {
+                break;
+            }
+        }
+        
+        printf("Pulling %d chests out of %d\n", num_chests_pulled, num_pullable_chests);
+        
+        // Let's pull the chests.
+        for (int i = 1; i <= num_chests_pulled; ++i) {
+            int row = player_row - i * drow[idx];
+            int col = player_col - i * dcol[idx];
+            for (int chest = 0; chest < num_chests; ++chest) {
+                if (chest_row[chest] == row && chest_col[chest] == col) {
+                    level->rooms[col][row].chest = FALSE;
+                    level->rooms[col + dcol[idx]][row + drow[idx]].chest = TRUE;
+                    chest_row[chest] += drow[idx];
+                    chest_col[chest] += dcol[idx];
+                    ++chest_steps[chest];
+                    break; 
+                }
+                printf("Chest not found\n");
+                return FALSE;
+            }
+        }
+
+        // Let's move.
+        level->rooms[player_col][player_row].player = FALSE;
+        player_row = newrow;
+        player_col = newcol;
+        level->rooms[player_col][player_row].exists = TRUE;
+        level->rooms[player_col][player_row].player = TRUE;        
+    }
+    
+    return FALSE;
+}
+
 int main() {
+    srandom(time(NULL));
+    struct Level level;
+    if (!generate_level(5, 5, 1, 2, &level)) return 42;
+
     setlocale(LC_ALL, "");	// Draw unicode.
 
     initscr();
@@ -234,9 +376,6 @@ int main() {
     start_color();	// Use colors.
     use_default_colors();
     init_pair(TARGET_COLOR, -1, COLOR_GREEN);
-    
-    struct Level level;
-    reset_level(&level);
     
     int ch = 0;
     while (TRUE) {
