@@ -280,7 +280,7 @@ bool generate_level(int w, int h, int num_chests, int steps, struct Level* level
     }
     
     // Now drag chests away from their targets.
-    for (int infinite_loop = 0; infinite_loop < 1000000; ++infinite_loop) {
+    for (int infinite_loop = 0; TRUE || infinite_loop < 1000000; ++infinite_loop) {
         printf("looping... %d  chest_steps[0] %d\n", infinite_loop, chest_steps[0]);
         // We are good if no chest is on a target and all chests moved enough.
         bool done = TRUE;
@@ -339,8 +339,6 @@ bool generate_level(int w, int h, int num_chests, int steps, struct Level* level
                     ++chest_steps[chest];
                     break; 
                 }
-                printf("Chest not found\n");
-                return FALSE;
             }
         }
 
@@ -358,7 +356,7 @@ bool generate_level(int w, int h, int num_chests, int steps, struct Level* level
 int main() {
     srandom(time(NULL));
     struct Level level;
-    if (!generate_level(5, 5, 1, 2, &level)) return 42;
+    if (!generate_level(5, 5, 2, 2, &level)) return 42;
 
     setlocale(LC_ALL, "");	// Draw unicode.
 
