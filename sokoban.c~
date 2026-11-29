@@ -1,5 +1,6 @@
 #include <curses.h>
 #include <locale.h>
+#include <stdio.h>
 
 void mvhlinestr(int y, int x, const char* str, int n) {
     for (int i = 0; i < n; ++i) {
@@ -13,7 +14,21 @@ void mvvlinestr(int y, int x, const char* str, int n) {
     }
 }
 
-void cell(int row, int col, const char* sides[9]) {
+struct Room {
+    bool exists;
+    bool chest;
+    bool target;
+    bool player;
+};
+
+void make_no_room(struct Room* room) {
+    room->exists = FALSE;
+    room->chest = FALSE;
+    room->target = FALSE;
+    room->player = FALSE;
+}
+
+void cell(int row, int col, const char* sides[9], const struct Room* room) {
     int w = 5;
     int h = 4;
     int x = w * col;
@@ -31,14 +46,18 @@ void cell(int row, int col, const char* sides[9]) {
     mvaddstr(y, x, sides[6]);
     mvhlinestr(y, x + 1, sides[7], w - 1);
     mvaddstr(y, x + w, sides[8]);
+    x = w * col;
+    y = h * row;
+    if (room->target) {
+        mvaddstr(y + 1, x + 1, "╔");
+        mvaddstr(y + 1, x + w - 1, "╗");
+        mvaddstr(y + h - 1, x + 1, "╚");
+        mvaddstr(y + h - 1, x + w - 1, "╝");
+    }
 }
 
 #define MAXW 100
 #define MAXH 100
-
-struct Room {
-    bool exists;
-};
 
 struct Level {
     struct Room rooms[MAXW][MAXH];
@@ -49,7 +68,7 @@ struct Level {
 const char* corner_char(bool tl, bool tr, bool bl, bool br) {
     int idx = ((int)tl) + (((int)tr) << 1) + (((int)bl) << 2) + (((int)br) << 3);
     const char* chars[16] = {
-        "+", "┛", "┗", "━",
+        "·", "┛", "┗", "━",
         "┓", "┃", "╋", "┏",
         "┏", "╋", "┃", "┗",
         "━", "┗", "┛", " "};
@@ -82,7 +101,7 @@ void draw_level(const struct Level* level) {
                     int c = col + dcol;
                     int r = row + drow;
                     if (c < 0 || c >= level->w || r < 0 || r >= level->h) {
-                        exist[idx++] = FALSE;
+                        exist[idx++] = TRUE;
                     } else {
                         exist[idx++] = level->rooms[col + dcol][row + drow].exists;
                     }
@@ -99,7 +118,7 @@ void draw_level(const struct Level* level) {
                 wall(exist[4], exist[7], TRUE),
                 corner(exist, 5)
             };
-            cell(row, col, chars);
+            cell(row, col, chars, &level->rooms[col][row]);
         }
     }
 }
@@ -122,13 +141,14 @@ int main() {
     level.h = 6;
     for (int col = 0; col < level.w; ++col) {
         for (int row = 0; row < level.h; ++row) {
-            level.rooms[col][row].exists = FALSE;
+            make_no_room(&level.rooms[col][row]);
         }
     }
     level.rooms[1][1].exists = TRUE;
     level.rooms[1][2].exists = TRUE;
     level.rooms[2][2].exists = TRUE;
     level.rooms[3][2].exists = TRUE;
+    level.rooms[3][2].target = TRUE;
     level.rooms[4][3].exists = TRUE;
     
     int ch = 0;
