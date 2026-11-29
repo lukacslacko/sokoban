@@ -114,9 +114,9 @@ void draw_level(const struct Level* level) {
                 wall(exist[3], exist[4], FALSE),
                 level->rooms[col][row].target ? "▒" : " ",
                 wall(exist[4], exist[5], FALSE),
-                corner(exist, 4),
+                corner(exist, 3),
                 wall(exist[4], exist[7], TRUE),
-                corner(exist, 5)
+                corner(exist, 4)
             };
             cell(row, col, chars, &level->rooms[col][row]);
         }
